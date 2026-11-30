@@ -1,0 +1,3 @@
+{ "name": "轉生史萊姆 聖經級互動總結", "short_name": "轉スラ聖經", "start_url": "./", "display": "standalone",
+  "background_color": "#0f0b1a", "theme_color": "#120d1f", "lang": "zh-Hant",
+  "icons": [ { "src": "img/icon-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml" } ] }

@@ -1,0 +1,10 @@
+// 離線快取：App shell 與資料檔（官方圖片為跨網域，交由瀏覽器快取）
+const V = 'tsb-v1';
+const FILES = ['./', 'index.html', 'css/style.css', 'js/app.js', 'data/images.js', 'data/entities.js', 'data/works.js', 'data/volumes.js', 'data/pages-v01.js', 'data/timeline.js', 'data/graphs.js', 'data/static.js', 'manifest.webmanifest', 'img/icon.svg'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (u.origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(V).then(c => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request)));
+});
