@@ -484,4 +484,34 @@ window.TS = window.TS || {};
   });
   E['hero-sealer'].related = ['veldora', 'infinity-prison', 'hero-egg', 'chronoa'];
   E['hero-sealer'].desc[2] = '動畫第 1 話劇照描繪了這場戰鬥（勇者的臉被刻意遮住）。這位勇者的真實身分在第 11 卷揭曉，收錄於{{chronoa|劇透資訊框}}中。';
+
+  // ---- 小說資訊修正（依 Tensura Wiki 小說經歷）----
+  const WK = n => ({ label: `Tensura Wiki：${n}/Chronology`, url: `https://tensura.fandom.com/wiki/${n.replace(/ /g, '_')}/Chronology` });
+  E['holy-coffin'].desc[2] = '小說揭露了真相：格蘭貝爾欺騙優樹，讓他打開聖櫃帶走成年的克蘿耶；之後由優樹、拉普拉斯、弗特曼喚醒克蘿諾雅，目標是消滅魔王（Tensura Wiki 克蘿諾雅、拉普拉斯經歷）。這是第 11 卷所有勢力行動的交會點。';
+  E['holy-coffin'].sources.push(WK('Chronoa'), WK('Laplace'));
+  E.chronoa.desc.push('小說補充（Tensura Wiki）：「克蘿諾雅」之名是希娜塔在兩千年前為了隱藏克蘿耶本名所取；這次命名讓希娜塔的「簒奪者」統合進克蘿耶，而克蘿耶封存的負面情感也因此獲得自我，成為「破壞的化身」。第 11 卷末她進化為神智核，能與克蘿耶隨時切換。');
+  E.chronoa.sources.push(WK('Chronoa'), WK('Chloe Aubert'));
+  E.granbell.desc.push('小說補充（Tensura Wiki）：他不知道孫女其實是被優樹所殺，以為仇人是利姆路；他欺騙優樹打開聖櫃、喚醒克蘿諾雅以消滅魔王，並吸收瑪莉亞的屍體強化自身。最後被魯米納斯殺死，臨終前把要交給克蘿耶的東西託付給她——第 16 卷確認克蘿耶體內有「希望之王」。');
+  E.granbell.sources.push(WK('Granbell Rosso'));
+  E.hinata.desc.push('小說補充（Tensura Wiki）：臨死前她把手環交給克蘿耶；在兩千年前，她為克蘿耶取名「克蘿諾雅」而失去了「簒奪者」，並在與魯米納斯約定的時刻把抗魔面具交給了靜。第 11 卷末由利姆路與魯米納斯讓她復活。');
+  E.hinata.sources.push(WK('Hinata Sakaguchi'));
+  E.luminus.desc.push('小說補充（Tensura Wiki）：她消滅了被操縱的瑪莉亞屍體，以新取得的究極能力「色欲之王（アスモデウス）」與格蘭貝爾對決並殺死他；之後與利姆路合力讓希娜塔復活、喚醒克蘿耶。');
+  E.luminus.sources.push(WK('Luminous Twilight Valentine'));
+  Object.assign(E, {
+    gaia: { type: 'race', name: '蓋亞', ja: 'ガイア', en: 'Gaia', aliases: ['混沌龍之子'], tags: ['龍', '蜜莉姆'], summary: '蜜莉姆寄放在魔國聯邦迷宮中的龍蛋孵化而成的龍。',
+      desc: ['官方入口網站設有「ガイア」的角色頁。依動畫第 83 話官方簡介，蜜莉姆曾親手封印的朋友「混沌龍」中殘留著精靈龍的靈魂，利姆路把它保護在擬似魂中，蜜莉姆終於叫出了當年沒能取的名字。', '小說第 11 卷（Tensura Wiki 蜜莉姆經歷）：迷宮中的蛋孵化後，蓋亞必須留在迷宮才能存活，因此無法隨蜜莉姆回國；芙蕾前來把蜜莉姆帶回去。小說插圖也描繪了「蓋亞孵化、與蜜莉姆重逢」的一幕。', '地下迷宮濃厚的魔素讓它得以存活，這也是魔國聯邦迷宮作為「生命保護區」的一個例子。'],
+      facts: [['相關', '蜜莉姆・地下迷宮'], ['第11卷', '孵化（小說）']], imgs: ['gaia-1'], related: ['dino'], firstVol: 10, spoilerVol: 10,
+      sources: [{ label: '官方入口網站 CHARACTER：gaia', url: 'https://www.ten-sura.com/character/gaia' }, WK('Milim Nava'), ep(88, 83)] },
+    kumara: { type: 'character', name: '九魔羅', ja: 'クマラ', en: 'Kumara', aliases: ['九尾', '九頭獸'], tags: ['九尾', '迷宮十傑'], summary: '利姆路麾下的九尾魔獸，第 11 卷時已取得人形並上學。',
+      desc: ['官方入口網站以「nine-head／クマラ」收錄此角色。小說第 11 卷插圖描繪了「利姆路見到少女模樣的九魔羅」；Tensura Wiki 記載她此時已取得人形、和學生們一起上學，並隨 S 班前往盧貝利歐斯，在格蘭貝爾來襲時保護了學生們。', '第 12 卷起她被列入守護地下迷宮的「迷宮十傑」，第 13 卷插圖描繪她撕裂帝國軍將領的魔獸（Tensura Wiki 第 13 卷插圖），第 16 卷則與天使軍的皮可交戰。', '從第 11 卷的「學生」到第 13 卷的「迷宮守護者」，九魔羅是魔國聯邦戰力成長的縮影。'],
+      facts: [['種族', '九尾魔獸'], ['第11卷', '取得人形・上學・保護 S 班'], ['後續', '迷宮十傑']], imgs: ['nine-head-1'], related: ['chloe'], firstVol: 6, spoilerVol: 11,
+      sources: [{ label: '官方入口網站 CHARACTER：nine-head', url: 'https://www.ten-sura.com/character/nine-head' }, WK('Kumara')] },
+    laplace: { type: 'organization', name: '中庸道化連', ja: '中庸道化連', en: 'Moderate Harlequin Alliance', aliases: ['拉普拉斯', '弗特曼', '蒂亞'], tags: ['優樹的部下'], summary: '拉普拉斯、弗特曼、蒂亞等小丑打扮的魔人組織，聽命於優樹。',
+      desc: ['官方用語集收錄「中庸道化連」一詞；官方入口網站收錄拉普拉斯（laplace）、弗特曼（footman）、蒂亞（tear）的角色頁。他們曾是克雷曼的同伴，實際上聽命於{{yuuki}}。', '小說第 11 卷（Tensura Wiki 拉普拉斯、雷昂經歷）：他們受雇替魔王雷昂運送召喚失敗的異世界人孩子，從中推測出雷昂的目的；之後協助格蘭貝爾喚醒克蘿諾雅，發現被格蘭貝爾欺騙後與優樹一起逃走。蒂亞設計讓克蘿諾雅攻擊雷昂，為同伴爭取脫逃時間。', '第 12 卷序章「道化的逃亡」中，他們在逃往東方時被魔王基伊攔下；優樹以「在帝國內部當你的棋子」為條件換得放行（Tensura Wiki 基伊經歷）。'],
+      facts: [['成員', '拉普拉斯・弗特曼・蒂亞等'], ['主人', '{{yuuki}}'], ['第11卷', '協助喚醒克蘿諾雅後逃走']], imgs: ['laplace-1'], related: ['yuuki', 'granbell', 'chronoa', 'leon'], firstVol: 6, spoilerVol: 10,
+      sources: [KW, { label: '官方入口網站 CHARACTER：laplace', url: 'https://www.ten-sura.com/character/laplace' }, WK('Laplace'), WK('Guy Crimson')] },
+  });
+  I['gaia-1'] = { src: `${CH}gaia/character-image.png?v=6`, caption: '蓋亞｜官方角色立繪', credit: C, source: 'https://www.ten-sura.com/character/gaia', fit: 'contain' };
+  I['nine-head-1'] = { src: `${CH}nine-head/character-image.png?v=6`, caption: '九魔羅｜官方角色立繪', credit: C, source: 'https://www.ten-sura.com/character/nine-head', fit: 'contain' };
+  I['laplace-1'] = { src: `${CH}laplace/character-image.png?v=6`, caption: '拉普拉斯｜官方角色立繪', credit: C, source: 'https://www.ten-sura.com/character/laplace', fit: 'contain' };
 })();
