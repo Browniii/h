@@ -79,7 +79,16 @@ data/static.js        ← 本頁等靜態內容</div>
 <ul><li><code>viewport-fit=cover</code>＋<code>env(safe-area-inset-*)</code>，瀏海與 Home 指示條不遮擋。</li>
 <li>所有觸控目標 ≥44px；Bottom Sheet 支援下滑關閉；<code>overscroll-behavior</code> 防止背景跟著捲動。</li>
 <li>輸入框字級 16px（避免 iOS 自動放大）；<code>-webkit-overflow-scrolling: touch</code>；<code>prefers-reduced-motion</code> 時關閉動畫。</li>
-<li>可「加入主畫面」以全螢幕 PWA 方式使用（manifest＋Service Worker）。</li></ul>`
+<li>可「加入主畫面」以全螢幕 PWA 方式使用（manifest＋Service Worker）。</li></ul>
+<h2>6. 視覺設計：大賢者技能視窗</h2>
+<p>整站以作品中的「技能／系統訊息介面」為概念：每個區塊是帶切角與解析青光線的系統視窗，資訊框是一次「解析鑑定」（開啟時有掃描線與「解。」打字效果），通知以《告。》呈現，技能獲得以《確認しました》列出。標題使用 Noto Serif TC（明朝體，呼應官方網站的 Shippori Mincho），正文使用 Noto Sans TC。</p>
+<p>設計過程參考的線上技能（Agent Skills）：</p>
+<table class="simple">
+<tr><th>技能</th><th>採用的原則</th></tr>
+<tr><td><a href="https://github.com/anthropics/skills/tree/main/skills/frontend-design" target="_blank" rel="noopener">anthropics/skills — frontend-design</a></td><td>從題材本身取得視覺語言、先規劃再自我審查、避免模板化（全大寫標籤、emoji 圖示、千篇一律的卡片）、只保留一個有意義的動效時刻。</td></tr>
+<tr><td><a href="https://github.com/nextlevelbuilder/ui-ux-pro-max-skill" target="_blank" rel="noopener">nextlevelbuilder/ui-ux-pro-max-skill</a></td><td>參考其資料庫中的 HUD／Sci-Fi FUI 與遊戲類配色、優先順序規則（對比 4.5:1、觸控 44px、避免版面位移、SVG 圖示取代 emoji、底部導覽 ≤5）。</td></tr>
+<tr><td><a href="https://github.com/erkamyaman/unslop-anything" target="_blank" rel="noopener">erkamyaman/unslop-anything</a></td><td>「不要用一種模板換另一種模板」、不改動常用控制項位置、不捏造數據。</td></tr>
+</table>`
   },
   resources: {
     eyebrow: 'OPEN SOURCE', title: 'GitHub 開源資源',

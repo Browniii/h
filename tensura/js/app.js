@@ -22,7 +22,7 @@
   const state = {
     read: new Set(Store.get('read', [])),
     favs: new Set(Store.get('favs', [])),
-    spoiler: Store.get('spoiler', 1),   // 劇透上限：已讀到第幾卷
+    spoiler: Store.get('spoiler', (window.TS.mangaBridge && window.TS.mangaBridge.vol) || 1),   // 劇透上限：預設＝漫畫進度對應的卷
     last: Store.get('last', null),
   };
   const saveRead = () => Store.set('read', [...state.read]);
@@ -63,6 +63,25 @@
   function tagChip(type) { return `<span class="tag t-${type}">${TYPE_LABEL[type] || type}</span>`; }
   function setTitle(t) { document.title = t ? `${t}｜轉スラ聖經` : '轉生史萊姆 聖經級互動總結'; }
 
+
+  /* ---------------- 圖示（SVG，不使用 emoji） ---------------- */
+  const IC = {
+    home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+    book: '<path d="M5 4h5v16H5zM10 4h4v16h-4zM15 5l4 1-3 14-4-1z"/>',
+    time: '<path d="M3 12h18"/><path d="M7 12l0-4M12 12v6M17 12V7"/><circle cx="7" cy="7" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="17" cy="6" r="1.6"/>',
+    tree: '<circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M12 7.2v4M12 11l-5 5M12 11l5 5"/>',
+    graph: '<circle cx="6" cy="7" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="12" cy="18" r="2.4"/><path d="M8.2 8l2.6 7.6M15.9 7.4l-2.8 8.4M8.4 7h7.2"/>',
+    scale: '<path d="M12 4v16M6 20h12M4 8h16M7 8l-3 6h6zM17 8l-3 6h6z"/>',
+    works: '<rect x="3" y="6" width="18" height="12"/><path d="M8 10v4M6 12h4M15 11h.01M17 13h.01"/>',
+    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+    compass: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    code: '<path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>',
+    scroll: '<path d="M7 4h11v13a3 3 0 0 1-3 3H7a3 3 0 0 1 0-6h8"/>',
+    page: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+    manga: '<path d="M4 5h7v14H4zM13 5h7v14h-7z"/><path d="M6 9h3M15 9h3M6 12h3"/>',
+  };
+  const ico = (k, cls = '') => `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true">${IC[k] || ''}</svg>`;
+
   /* ---------------- Theme ---------------- */
   $('#btnTheme').addEventListener('click', () => {
     const cur = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -76,20 +95,20 @@
     const vols = TS.volumes.map(v => `<a href="#/vol/${v.n}" class="${v.pages && v.pages.length ? 'has' : ''}" aria-label="第${v.n}卷">${v.n}</a>`).join('');
     $('#drawerInner').innerHTML = `
       <h3>導覽</h3>
-      <a class="nav-item" href="#/">🏠 首頁</a>
-      <a class="nav-item" href="#/volumes">📚 本篇 23 卷</a>
-      <a class="nav-item" href="#/timeline">🕰️ 互動時間軸</a>
-      <a class="nav-item" href="#/skills">🌳 技能進化樹</a>
-      <a class="nav-item" href="#/relations">🕸️ 角色關係圖</a>
-      <a class="nav-item" href="#/compare">⚖️ 並排比較</a>
-      <a class="nav-item" href="#/works">🎮 外傳・動畫・手遊劇情</a>
-      <a class="nav-item" href="#/library">⭐ 收藏・進度・設定</a>
-      <h3>卷數（金點＝已撰寫）</h3>
+      <a class="nav-item" href="#/">${ico('home')}首頁</a>
+      <a class="nav-item" href="#/volumes">${ico('book')}本篇 23 卷</a>
+      <a class="nav-item" href="#/timeline">${ico('time')}互動時間軸</a>
+      <a class="nav-item" href="#/skills">${ico('tree')}技能進化樹</a>
+      <a class="nav-item" href="#/relations">${ico('graph')}角色關係圖</a>
+      <a class="nav-item" href="#/compare">${ico('scale')}並排比較</a>
+      <a class="nav-item" href="#/works">${ico('works')}外傳・動畫・手遊劇情</a>
+      <a class="nav-item" href="#/library">${ico('star')}收藏・進度・設定</a>
+      <h3>卷數（亮起＝已撰寫）</h3>
       <div class="vol-grid">${vols}</div>
       <h3>關於</h3>
-      <a class="nav-item" href="#/about">🧭 網站架構與資料結構</a>
-      <a class="nav-item" href="#/resources">🧩 GitHub 開源資源</a>
-      <a class="nav-item" href="#/sources">📖 資料來源與版權</a>`;
+      <a class="nav-item" href="#/about">${ico('compass')}網站架構與資料結構</a>
+      <a class="nav-item" href="#/resources">${ico('code')}GitHub 開源資源</a>
+      <a class="nav-item" href="#/sources">${ico('scroll')}資料來源與版權</a>`;
   }
   function openDrawer(open) {
     if (open) { drawer.hidden = false; scrim.hidden = false; requestAnimationFrame(() => { drawer.classList.add('open'); scrim.classList.add('show'); }); }
@@ -136,7 +155,7 @@
     }).join('');
     const desc = (e.desc || []).map(p => `<p>${rich(p)}</p>`).join('');
     const tlLinks = (TS.timeline || []).filter(t => (t.ents || []).includes(id)).slice(0, 6)
-      .map(t => `<button type="button" class="chip" data-go="#/timeline?ev=${t.id}">🕰️ ${esc(t.title)}</button>`).join('');
+      .map(t => `<button type="button" class="chip" data-go="#/timeline?ev=${t.id}">${ico('time')}${esc(t.title)}</button>`).join('');
     const inTree = (TS.skillTree.nodes || []).some(n => n.ent === id);
     const inRel = (TS.relations.nodes || []).some(n => n.id === id);
     const srcs = (e.sources || []).map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join('');
@@ -145,6 +164,7 @@
       <div class="ib-hero">${gallery ? `<div class="gallery">${gallery}</div>${dots}` : ''}</div>
       <div class="ib-main">
         <div>${tagChip(e.type)} ${(e.tags || []).map(t => `<span class="chip" style="min-height:24px;padding:0 8px;font-size:11px">${esc(t)}</span>`).join(' ')}</div>
+        <p class="ib-sys" id="ibSys"></p>
         <h2 class="ib-title" id="sheetTitle">${esc(e.name)}</h2>
         <div class="ib-ja">${esc(e.ja || '')}${e.en ? ` ・ ${esc(e.en)}` : ''}</div>
         ${e.summary ? `<p class="ib-sum ${spoil ? 'spoiler-mask' : ''}">${rich(e.summary)}</p>` : ''}
@@ -157,14 +177,16 @@
         ${rel ? `<div class="ib-section"><h4>相關資訊框</h4><div class="rel-list">${rel}</div></div>` : ''}
         <div class="ib-section"><h4>跳轉</h4><div class="ib-actions">
           ${tlLinks}
-          ${inTree ? `<button type="button" class="chip" data-go="#/skills?focus=${id}">🌳 在技能樹中查看</button>` : ''}
-          ${inRel ? `<button type="button" class="chip" data-go="#/relations?focus=${id}">🕸️ 在關係圖中查看</button>` : ''}
-          <button type="button" class="chip" data-go="#/compare?a=${id}">⚖️ 加入比較</button>
-          ${e.firstVol ? `<button type="button" class="chip" data-go="#/vol/${e.firstVol}">📚 初登場：第 ${e.firstVol} 卷</button>` : ''}
+          ${inTree ? `<button type="button" class="chip" data-go="#/skills?focus=${id}">${ico('tree')}在技能樹中查看</button>` : ''}
+          ${inRel ? `<button type="button" class="chip" data-go="#/relations?focus=${id}">${ico('graph')}在關係圖中查看</button>` : ''}
+          <button type="button" class="chip" data-go="#/compare?a=${id}">${ico('scale')}加入比較</button>
+          ${e.firstVol ? `<button type="button" class="chip" data-go="#/vol/${e.firstVol}">${ico('book')}初登場：第 ${e.firstVol} 卷</button>` : ''}
         </div></div>
         ${srcs ? `<details class="more"><summary>資料來源（${(e.sources || []).length}）</summary><div><ul class="sources">${srcs}</ul></div></details>` : ''}
       </div>`;
     sheetBody.scrollTop = 0;
+    sheet.classList.remove('scan'); void sheet.offsetWidth; sheet.classList.add('scan');
+    typeSys(spoil ? '告。此資訊含劇透，已施加遮蔽。' : `解。「${e.name}」的解析鑑定已完成。`);
     // 圖片廊 dots
     const g = $('.gallery', sheetBody);
     if (g && imgs.length > 1) g.addEventListener('scroll', () => {
@@ -176,6 +198,11 @@
     const cr = $('#sheetCrumbs'); cr.scrollLeft = cr.scrollWidth;
     $('#sheetBack').hidden = stack.length < 2;
     $('#sheetFav').setAttribute('aria-pressed', String(state.favs.has(id)));
+  }
+  function typeSys(text) {
+    const el = $('#ibSys'); if (!el) return; clearInterval(typeSys._t);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
+    let i = 0; el.textContent = ''; typeSys._t = setInterval(() => { el.textContent = text.slice(0, ++i); if (i >= text.length) clearInterval(typeSys._t); }, 28);
   }
   sheetBody.addEventListener('click', ev => {
     const sp = ev.target.closest('.spoiler-mask'); if (sp && !sp.classList.contains('revealed')) { sp.classList.add('revealed'); return; }
@@ -189,7 +216,7 @@
   });
   $('#sheetFav').addEventListener('click', () => {
     const id = stack[stack.length - 1];
-    if (state.favs.has(id)) { state.favs.delete(id); toast('已取消收藏'); } else { state.favs.add(id); toast('已加入收藏 ⭐'); }
+    if (state.favs.has(id)) { state.favs.delete(id); toast('已取消收藏'); } else { state.favs.add(id); toast('資訊框已登錄至收藏'); }
     saveFavs(); $('#sheetFav').setAttribute('aria-pressed', String(state.favs.has(id)));
   });
   $('#sheetShare').addEventListener('click', () => {
@@ -265,7 +292,7 @@
     res = res.slice(0, 80);
     $('#searchResults').innerHTML = res.length ? res.map(r => {
       if (r.kind === 'ent') { const e = ent(r.id), im = firstImg(e); return `<button type="button" class="result" data-ib="${r.id}">${im ? imgTag(im, '', e.name) : `<span class="ph">${esc(e.name[0])}</span>`}<span class="r-main"><b>${hl(e.name, q)} ${tagChip(e.type)}</b><small>${esc(r.sub)}</small></span></button>`; }
-      return `<button type="button" class="result" data-go="#/read/${TS.pages[r.id].vol}/${TS.pages[r.id].page}?b=${r.block}"><span class="ph">文</span><span class="r-main"><b>${esc(r.title)}</b><small>${isSpoiler(r.vol) ? '（劇透已隱藏）' : hl(r.sub, q)}</small></span></button>`;
+      return `<button type="button" class="result" data-go="#/read/${TS.pages[r.id].vol}/${TS.pages[r.id].page}?b=${r.block}"><span class="ph">文</span><span class="r-main"><b>${esc(r.title)}</b><small>${isSpoiler(r.vol) ? '（劇透遮蔽）' : hl(r.sub, q)}</small></span></button>`;
     }).join('') : `<div class="empty">找不到「${esc(q)}」相關結果</div>`;
   }
   $('#searchResults').addEventListener('click', e => { if (e.target.closest('[data-go]')) closeSearch(); });
@@ -276,33 +303,44 @@
     const writtenPages = Object.keys(TS.pages).length;
     const entCount = Object.keys(TS.entities).length;
     const last = state.last && TS.pages[state.last] ? TS.pages[state.last] : null;
-    const rim = imgRec('rimuru-1');
+    const rim = imgRec('rimuru-2');
+    const written = TS.volumes.filter(v => v.pages && v.pages.length);
+    const bridge = TS.mangaBridge;
     return `
-      <section class="hero">
+      <section class="hero" aria-label="讀者狀態">
         ${rim ? `<img class="hero-img" src="${esc(rim.src)}" alt="" referrerpolicy="no-referrer">` : ''}
         <div class="hero-content">
-          <div class="eyebrow" style="color:var(--gold-400)">轉生史萊姆・原作輕小說</div>
-          <h1 class="h1">聖經級<br>互動總結</h1>
-          <p>全 23 卷（2014–2025.11.29 完結）＋外傳＋手遊劇情。點擊任何<span style="border-bottom:2px solid var(--slime-400)">高亮詞</span>即可展開資訊框。</p>
+          <p class="sys-line">告。</p>
+          <h1 class="h1">轉生史萊姆<br>聖經級總結</h1>
+          <p>原作輕小說全 23 卷＋外傳＋手遊劇情。點擊正文中發光的詞，即可展開解析鑑定。</p>
+          <dl class="status">
+            <div><dt>個體名</dt><dd>讀者</dd></div>
+            <div><dt>已閱讀</dt><dd>${state.read.size} / ${writtenPages} 頁</dd></div>
+            <div><dt>已收藏</dt><dd>${state.favs.size} 個資訊框</dd></div>
+            <div><dt>劇透上限</dt><dd>第 ${state.spoiler} 卷</dd></div>
+          </dl>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <a class="btn gold" href="#/read/${last ? last.vol : 1}/${last ? last.page : 1}">${last ? '繼續閱讀' : '從第 1 卷開始'}</a>
+            <a class="btn gold" href="#/read/${last ? last.vol : bridge.vol}/${last ? last.page : 1}">${last ? '繼續閱讀' : `從第 ${bridge.vol} 卷開始`}</a>
             <a class="btn" href="#/volumes">卷冊總覽</a>
           </div>
         </div>
       </section>
+      <a class="card manga-bridge" href="#/vol/${bridge.vol}">
+        <span class="n">${bridge.ch}</span>
+        <span><b style="font-family:var(--serif)">漫畫讀到第 ${bridge.ch} 話？</b><br><span class="dim" style="font-size:14px">${esc(bridge.note)}</span></span>
+      </a>
       <div class="stats">
         <div class="stat"><b>${writtenPages}</b><span>已撰寫頁面</span></div>
         <div class="stat"><b>${entCount}</b><span>資訊框</span></div>
-        <div class="stat"><b>${state.read.size}</b><span>你已讀</span></div>
+        <div class="stat"><b>${written.length}</b><span>已完成卷數</span></div>
       </div>
-      <h2 class="h2">快速入口</h2>
+      <h2 class="h2">解析功能</h2>
       <div class="grid grid-2">
-        ${[['#/timeline', '🕰️', '互動時間軸', '可縮放、拖曳、篩選'], ['#/skills', '🌳', '技能進化樹', '捕食者 → 暴食者 → 暴食之王'], ['#/relations', '🕸️', '角色關係圖', '點擊節點開啟資訊框'], ['#/compare', '⚖️', '並排比較', '角色／技能／種族'], ['#/works', '🎮', '外傳與手遊', '官方衍生作品總覽'], ['#/library', '⭐', '收藏與進度', '劇透上限設定']]
-          .map(([h, i, t, s]) => `<a class="card card-pad" href="${h}" style="color:var(--text)"><div style="font-size:24px">${i}</div><b>${t}</b><div class="dim" style="font-size:13px">${s}</div></a>`).join('')}
+        ${[['#/timeline', 'time', '互動時間軸', '縮放、拖曳、依卷數與角色篩選'], ['#/skills', 'tree', '技能進化樹', '捕食者 → 暴食者 → 暴食之王'], ['#/relations', 'graph', '角色關係圖', '點節點開啟資訊框'], ['#/compare', 'scale', '並排比較', '角色、技能、種族'], ['#/works', 'works', '外傳與手遊', '官方衍生作品一覽'], ['#/library', 'star', '收藏與進度', '劇透上限設定']]
+          .map(([h, i, t, d]) => `<a class="card card-pad quick" href="${h}">${ico(i)}<b>${t}</b><span class="dim" style="font-size:13px">${d}</span></a>`).join('')}
       </div>
-      <h2 class="h2">第 1 卷（已完成 5 頁）</h2>
-      ${volCard(TS.volumes[0])}
-      <div class="callout note" style="margin-top:18px"><b class="c-title">撰寫進度</b>依你的指示從第 1 卷開始。第 1 卷 5 頁＋${entCount} 個資訊框已完成；第 2–23 卷目前僅有官方簡介與封面，正文待確認後逐卷撰寫。</div>`;
+      <h2 class="h2">已撰寫的卷</h2>
+      <div class="grid">${written.slice().reverse().map(volCard).join('')}</div>`;
   }
   function volCard(v) {
     const done = (v.pages || []).filter(p => state.read.has(p)).length;
@@ -311,7 +349,7 @@
     return `<a class="card vol-card" href="#/vol/${v.n}">
       <div class="cover">${cover ? imgTag(cover, '', `第${v.n}卷封面`) : ''}</div>
       <div class="meta">
-        <span class="status ${total ? 'done' : 'todo'}">${total ? `已撰寫 ${total} 頁` : '待撰寫'}</span>
+        <span class="status-tag ${total ? 'done' : 'todo'}">${total ? `已撰寫 ${total} 頁` : '待撰寫'}</span>${v.n === TS.mangaBridge.vol ? `<span class="status-tag manga">漫畫第 ${TS.mangaBridge.ch} 話接續</span>` : ''}
         <h3>第 ${v.n} 卷 <span class="dim" style="font-size:13px;font-weight:500">${esc(v.date)}</span></h3>
         <p>${esc(v.hook)}</p>
         ${total ? `<div class="bar"><i style="width:${(done / total) * 100}%"></i></div><span class="progress-ring">已讀 ${done}/${total}</span>` : ''}
@@ -319,7 +357,7 @@
   }
   function vVolumes() {
     setTitle('卷冊總覽');
-    return `<div class="eyebrow">LIGHT NOVEL</div><h1 class="h1">本篇 23 卷</h1>
+    return `<div class="eyebrow">書庫</div><h1 class="h1">本篇 23 卷</h1>
       <p class="muted">GCノベルズ（マイクロマガジン社）2014.05.30 – 2025.11.29。第 8.5／13.5 卷為公式設定資料集，第 17 卷為短篇集。</p>
       <div class="grid">${TS.volumes.map(volCard).join('')}</div>
       <h2 class="h2">相關書籍</h2>
@@ -334,20 +372,20 @@
     return `
       <div class="vol-head">
         <div class="cover">${imgTag(cover, '', `第${n}卷封面`)}</div>
-        <div><div class="eyebrow">VOLUME ${n}</div><h1 class="h1" style="font-size:28px">第 ${n} 卷</h1>
+        <div><div class="eyebrow">第 ${n} 卷</div><h1 class="h1" style="font-size:28px">第 ${n} 卷</h1>
         <div class="dim" style="font-size:13px">${esc(v.date)} 發售 ・ ISBN ${esc(v.isbn)}</div></div>
       </div>
       ${creditTag(cover)}
       <div class="card card-pad" style="margin-top:12px">
         <div class="eyebrow" style="margin-bottom:6px">官方簡介（GCノベルズ，中譯）</div>
         <div class="${spoil ? 'spoiler-mask' : ''}" onclick="this.classList.add('revealed')">${v.synopsis.map(p => `<p style="margin:0 0 .6em">${esc(p)}</p>`).join('')}</div>
-        ${spoil ? `<div class="dim" style="font-size:12px">⚠️ 超過你的劇透上限（第 ${state.spoiler} 卷），點擊顯示。</div>` : ''}
+        ${spoil ? `<div class="dim" style="font-size:12px">超過你的劇透上限（第 ${state.spoiler} 卷），點擊顯示。</div>` : ''}
         <a href="${esc(v.url)}" target="_blank" rel="noopener" style="font-size:13px">GCノベルズ官方頁 ↗</a>
       </div>
       ${v.arc ? `<div class="callout note"><b class="c-title">篇章定位</b>${rich(v.arc)}</div>` : ''}
       <h2 class="h2">頁面</h2>
       ${pages.length ? `<div class="card page-list">${pages.map(p => `<a href="#/read/${p.vol}/${p.page}" class="${state.read.has(p.id) ? 'read' : ''}"><span class="num">${state.read.has(p.id) ? '✓' : p.page}</span><span class="title"><b>${esc(p.title)}</b><small>${esc(p.sub)}</small></span><span class="dim">›</span></a>`).join('')}</div>`
-        : `<div class="card empty">本卷 5 頁正文尚未撰寫。<br>（依你的流程：確認第 1 卷後再逐卷繼續）</div>`}
+        : `<div class="card empty">本卷 5 頁正文尚未撰寫。<br>目前已完成：${TS.volumes.filter(x => x.pages && x.pages.length).map(x => `第 ${x.n} 卷`).join('、')}</div>`}
       <div class="page-nav">
         ${n > 1 ? `<a href="#/vol/${n - 1}"><small>上一卷</small>第 ${n - 1} 卷</a>` : '<span></span>'}
         ${n < 23 ? `<a class="next" href="#/vol/${n + 1}"><small>下一卷</small>第 ${n + 1} 卷</a>` : '<span></span>'}
@@ -401,7 +439,7 @@
     if (j) { e.preventDefault(); const t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const a = e.target.closest('[data-act]'); if (!a) return;
     const pid = state.last;
-    if (a.dataset.act === 'toggle-read') { if (state.read.has(pid)) state.read.delete(pid); else state.read.add(pid); saveRead(); a.textContent = state.read.has(pid) ? '✓ 已讀' : '標記已讀'; toast(state.read.has(pid) ? '已標記為已讀' : '已取消'); }
+    if (a.dataset.act === 'toggle-read') { if (state.read.has(pid)) state.read.delete(pid); else state.read.add(pid); saveRead(); a.textContent = state.read.has(pid) ? '✓ 已讀' : '標記已讀'; toast(state.read.has(pid) ? '確認しました。本頁已登錄為已讀。' : '已取消已讀登錄'); }
     if (a.dataset.act === 'share') share(location.href.split('?')[0], document.title);
   });
 
@@ -411,8 +449,8 @@
     setTitle('互動時間軸');
     const types = TS.eventTypes;
     const chars = [...new Set(TS.timeline.flatMap(t => t.ents || []))].filter(id => ent(id) && ent(id).type === 'character');
-    return `<div class="eyebrow">TIMELINE</div><h1 class="h1">全系列大事記</h1>
-      <p class="muted">雙指縮放／拖曳平移，或用右上角 ＋－。點節點看詳情、跳到頁面或資訊框。超過劇透上限（第 ${state.spoiler} 卷）的節點會被遮蔽。</p>
+    return `<div class="eyebrow">世界記錄</div><h1 class="h1">全系列大事記</h1>
+      <p class="muted">雙指縮放／拖曳平移，或用右下角 ＋－。點節點看詳情、跳到頁面或資訊框。超過劇透上限（第 ${state.spoiler} 卷）的節點會被遮蔽。</p>
       <div class="chip-row" id="tlTypes"><button class="chip ${tl.filterType === 'all' ? 'on' : ''}" data-ft="all">全部類型</button>${Object.entries(types).map(([k, t]) => `<button class="chip ${tl.filterType === k ? 'on' : ''}" data-ft="${k}"><i style="width:9px;height:9px;border-radius:50%;background:${t.color};display:inline-block"></i>${t.label}</button>`).join('')}</div>
       <div class="cmp-pick">
         <select id="tlVol" aria-label="篩選卷數"><option value="all">全部卷數</option>${TS.volumes.map(v => `<option value="${v.n}" ${String(tl.filterVol) === String(v.n) ? 'selected' : ''}>第 ${v.n} 卷</option>`).join('')}</select>
@@ -435,7 +473,7 @@
       if (t.vol !== lastVol) { html += `<div class="tl-vol" style="left:${x - GAP / 2}px">第${t.vol}卷</div>`; lastVol = t.vol; }
       const sp = isSpoiler(t.vol);
       const c = TS.eventTypes[t.type].color;
-      html += `<button type="button" class="tl-node ${i % 2 ? 'up' : ''}" data-ev="${t.id}" style="left:${x}px;top:${i % 2 ? 40 : 152}px;color:${c}"><span class="pin"></span><span class="lbl">${sp ? '🔒 劇透已隱藏' : esc(t.title)}</span></button>`;
+      html += `<button type="button" class="tl-node ${i % 2 ? 'up' : ''}" data-ev="${t.id}" style="left:${x}px;top:${i % 2 ? 40 : 152}px;color:${c}"><span class="pin"></span><span class="lbl">${sp ? '［劇透遮蔽］' : esc(t.title)}</span></button>`;
     });
     canvas.innerHTML = html;
     // 調整上方節點位置
@@ -449,7 +487,7 @@
         n.classList.toggle('dim', !ok);
       });
       $('#tlList').innerHTML = evs.filter(t => (tl.filterType === 'all' || t.type === tl.filterType) && (tl.filterVol === 'all' || String(t.vol) === String(tl.filterVol)) && (tl.filterChar === 'all' || (t.ents || []).includes(tl.filterChar)))
-        .map(t => `<li><button type="button" data-ev="${t.id}"><span class="v">第${t.vol}卷</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${TS.eventTypes[t.type].color};margin-right:6px"></i>${isSpoiler(t.vol) ? '🔒 劇透已隱藏' : esc(t.title)}</span></button></li>`).join('');
+        .map(t => `<li><button type="button" data-ev="${t.id}"><span class="v">第${t.vol}卷</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${TS.eventTypes[t.type].color};margin-right:6px"></i>${isSpoiler(t.vol) ? '［劇透遮蔽］' : esc(t.title)}</span></button></li>`).join('');
     };
     const focus = id => {
       const i = evs.findIndex(e => e.id === id); if (i < 0) return;
@@ -458,9 +496,9 @@
       $$('.tl-node', canvas).forEach(n => n.classList.toggle('sel', n.dataset.ev === id));
       const sp = isSpoiler(t.vol);
       $('#tlDetail').innerHTML = `<div class="card card-pad"><div>${`<span class="tag" style="background:${TS.eventTypes[t.type].color}33;color:${TS.eventTypes[t.type].color}">${TS.eventTypes[t.type].label}</span>`} <span class="dim" style="font-size:13px">第 ${t.vol} 卷 ・ ${esc(t.when || '')}</span></div>
-        <h3 style="margin:8px 0">${sp ? '🔒 劇透已隱藏' : esc(t.title)}</h3>
+        <h3 style="margin:8px 0">${sp ? '［劇透遮蔽］' : esc(t.title)}</h3>
         <p class="${sp ? 'spoiler-mask' : ''}" onclick="this.classList.add('revealed')" style="margin:0 0 10px;line-height:1.8">${rich(t.desc)}</p>
-        <div class="ib-actions">${t.page ? `<a class="chip" href="#/read/${t.vol}/${t.page}">📄 前往第 ${t.vol} 卷第 ${t.page} 頁</a>` : `<a class="chip" href="#/vol/${t.vol}">📚 第 ${t.vol} 卷</a>`}${(t.ents || []).filter(ent).map(id => `<button class="chip" data-ib="${id}">${esc(ent(id).name)}</button>`).join('')}</div></div>`;
+        <div class="ib-actions">${t.page ? `<a class="chip" href="#/read/${t.vol}/${t.page}">${ico('page')}前往第 ${t.vol} 卷第 ${t.page} 頁</a>` : `<a class="chip" href="#/vol/${t.vol}">${ico('book')}第 ${t.vol} 卷</a>`}${(t.ents || []).filter(ent).map(id => `<button class="chip" data-ib="${id}">${esc(ent(id).name)}</button>`).join('')}</div></div>`;
     };
     apply(); filter();
     // 互動：拖曳 + 雙指縮放 + 滾輪
@@ -505,7 +543,7 @@
   /* ---------- Skill tree ---------- */
   function vSkills() {
     setTitle('技能進化樹');
-    return `<div class="eyebrow">SKILL TREE</div><h1 class="h1">技能／種族進化樹</h1>
+    return `<div class="eyebrow">技能解析</div><h1 class="h1">技能／種族進化樹</h1>
       <p class="muted">拖曳平移、雙指縮放，點節點開資訊框。半透明＝超過劇透上限（第 ${state.spoiler} 卷）。卷數為該能力在本篇中確立的卷。</p>
       <div class="chip-row" id="treeTabs">${TS.skillTree.groups.map((g, i) => `<button class="chip ${i ? '' : 'on'}" data-g="${g.id}">${esc(g.label)}</button>`).join('')}</div>
       <div class="graph-wrap"><svg id="treeSvg" role="img" aria-label="技能進化樹"><g id="treeG"></g></svg></div>
@@ -529,7 +567,7 @@
         out += `<path class="edge" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2 - 2},${y2}" marker-end="url(#arr)"/>`;
         if (e.label) out += `<text class="edge-label" x="${mx}" y="${(y1 + y2) / 2 - 6}" text-anchor="middle">${esc(e.label)}</text>`; });
       nodes.forEach(n => { const p = pos[n.id], t = TS.skillTree.tiers[n.tier]; const sp = isSpoiler(n.vol);
-        out += `<g class="node ${sp ? 'spoil' : ''}" data-node="${n.id}" transform="translate(${p.x},${p.y})"><rect width="${NW}" height="${NH}" rx="12" fill="var(--bg-2)" stroke="${t.color}" stroke-width="${q.focus && n.ent === q.focus ? 4 : 2}"/><rect width="6" height="${NH}" rx="3" fill="${t.color}"/><text x="14" y="23">${esc(sp ? '🔒 ' + n.label : n.label)}</text><text class="sub" x="14" y="42">${esc(n.ja || '')} ・ 第${n.vol}卷</text></g>`; });
+        out += `<g class="node ${sp ? 'spoil' : ''}" data-node="${n.id}" transform="translate(${p.x},${p.y})"><rect width="${NW}" height="${NH}" rx="12" fill="var(--bg-2)" stroke="${t.color}" stroke-width="${q.focus && n.ent === q.focus ? 4 : 2}"/><rect width="6" height="${NH}" rx="3" fill="${t.color}"/><text x="14" y="23">${esc(sp ? '［遮蔽］' + n.label : n.label)}</text><text class="sub" x="14" y="42">${esc(n.ja || '')} ・ 第${n.vol}卷</text></g>`; });
       g.innerHTML = out;
       const r = svg.getBoundingClientRect();
       const maxX = Math.max(...nodes.map(n => pos[n.id].x)) + NW + 30, maxY = Math.max(...nodes.map(n => pos[n.id].y)) + NH + 30;
@@ -546,7 +584,7 @@
   /* ---------- Relations（力導向，預先模擬） ---------- */
   function vRelations() {
     setTitle('角色關係圖');
-    return `<div class="eyebrow">RELATIONS</div><h1 class="h1">角色關係圖</h1>
+    return `<div class="eyebrow">關係解析</div><h1 class="h1">角色關係圖</h1>
       <p class="muted">目前收錄至第 ${Math.max(...TS.relations.nodes.map(n => n.vol))} 卷登場角色。點節點開資訊框；拖曳平移、雙指縮放。</p>
       <div class="graph-wrap"><svg id="relSvg" role="img" aria-label="角色關係圖"><g id="relG"></g></svg></div>
       <div class="legend">${Object.entries(TS.relations.kinds).map(([k, v]) => `<span><i style="background:${v.color}"></i>${v.label}</span>`).join('')}</div>`;
@@ -587,7 +625,7 @@
     setTitle('並排比較');
     const opts = sel => Object.entries(TYPE_LABEL).map(([t, l]) => { const items = Object.entries(TS.entities).filter(([, e]) => e.type === t); return items.length ? `<optgroup label="${l}">${items.map(([id, e]) => `<option value="${id}" ${sel === id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>` : ''; }).join('');
     const a = q.a || 'rimuru', b = q.b || (a === 'veldora' ? 'rimuru' : 'veldora');
-    return `<div class="eyebrow">COMPARE</div><h1 class="h1">並排比較</h1><p class="muted">選擇兩個資訊框（角色、技能、種族…）並排比較。比較結果網址可分享。</p>
+    return `<div class="eyebrow">並列鑑定</div><h1 class="h1">並排比較</h1><p class="muted">選擇兩個資訊框（角色、技能、種族…）並排比較。比較結果網址可分享。</p>
       <div class="cmp-pick"><select id="cmpA" aria-label="比較項目 A">${opts(a)}</select><select id="cmpB" aria-label="比較項目 B">${opts(b)}</select></div>
       <div id="cmpOut"></div>`;
   }
@@ -609,7 +647,7 @@
   /* ---------- Works（外傳・動畫・遊戲） ---------- */
   function vWorks() {
     setTitle('外傳・動畫・手遊');
-    return `<div class="eyebrow">MEDIA MIX</div><h1 class="h1">外傳・動畫・手遊劇情</h1>
+    return `<div class="eyebrow">衍生記錄</div><h1 class="h1">外傳・動畫・手遊劇情</h1>
       <p class="muted">官方衍生作品一覽（資料取自官方入口網站 ten-sura.com、GCノベルズ、萬代南夢宮官方網站）。點卡片開資訊框。</p>
       ${TS.workGroups.map(gp => `<h2 class="h2">${esc(gp.label)}</h2><div class="grid grid-2">${gp.ids.filter(ent).map(id => { const e = ent(id), im = firstImg(e); return `<button type="button" class="card work-card" data-ib="${id}" style="text-align:left">${im ? imgTag(im, '', e.name) : ''}<div class="in"><h3>${esc(e.name)}</h3><p>${esc(e.summary || '')}</p></div></button>`; }).join('')}</div>`).join('')}`;
   }
@@ -619,7 +657,7 @@
     setTitle('收藏與進度');
     const favs = [...state.favs].filter(ent);
     const allPages = Object.values(TS.pages);
-    return `<div class="eyebrow">LIBRARY</div><h1 class="h1">收藏・進度・設定</h1>
+    return `<div class="eyebrow">個體記錄</div><h1 class="h1">收藏・進度・設定</h1>
       <h2 class="h2">設定</h2>
       <div class="card">
         <div class="setting-row"><span><b>劇透上限</b><br><span class="dim" style="font-size:13px">超過此卷的內容會被模糊/鎖定</span></span>
@@ -633,7 +671,7 @@
       ${favs.length ? `<div class="rel-list">${favs.map(id => { const e = ent(id), im = firstImg(e); return `<button type="button" data-ib="${id}">${im ? imgTag(im, '', e.name) : `<span class="ph">${esc(e.name[0])}</span>`}${esc(e.name)}</button>`; }).join('')}</div>` : '<div class="card empty">在資訊框右上角點 ☆ 即可收藏</div>'}`;
   }
   function mountLibrary() {
-    $('#spoilerSel').addEventListener('change', e => { state.spoiler = +e.target.value; Store.set('spoiler', state.spoiler); toast(`劇透上限：第 ${state.spoiler} 卷`); });
+    $('#spoilerSel').addEventListener('change', e => { state.spoiler = +e.target.value; Store.set('spoiler', state.spoiler); toast(`劇透上限已設定為第 ${state.spoiler} 卷`); });
     $('#resetRead').addEventListener('click', () => { if (confirm('確定清除所有已讀紀錄？')) { state.read.clear(); saveRead(); route(); } });
   }
 
@@ -681,7 +719,7 @@
     const h = document.documentElement; const max = h.scrollHeight - h.clientHeight;
     const pct = max > 0 ? Math.min(1, h.scrollTop / max) : 0;
     $('#readBar').style.width = (pct * 100) + '%';
-    if (pct > 0.92 && location.hash.startsWith('#/read/') && state.last && !state.read.has(state.last)) { state.read.add(state.last); saveRead(); toast('本頁已自動標記為已讀 ✓'); const btn = $('[data-act="toggle-read"]'); if (btn) btn.textContent = '✓ 已讀'; }
+    if (pct > 0.92 && location.hash.startsWith('#/read/') && state.last && !state.read.has(state.last)) { state.read.add(state.last); saveRead(); toast('確認しました。本頁已登錄為已讀。'); const btn = $('[data-act="toggle-read"]'); if (btn) btn.textContent = '✓ 已讀'; }
   }
   addEventListener('scroll', updateProgress, { passive: true });
 
