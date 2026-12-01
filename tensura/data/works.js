@@ -186,7 +186,7 @@ window.TS = window.TS || {};
     imgs: ['bnr-shima'], related: ['mikami'],
     sources: [P('comic/shima', '轉生成島耕作')]
   },
-  clayman: {
+  'clayman-revenge': {
     type: 'work', name: '克雷曼 REVENGE', ja: '転生したらスライムだった件 クレイマンREVENGE', en: 'Clayman REVENGE', tags: ['外傳漫畫', 'TV動畫'],
     summary: '原作者親自構思的外傳：魔王宴上落幕的小丑之夢，因命運的惡作劇再度開演。2027 年 4 月 TV 動畫化。',
     desc: [
@@ -355,7 +355,7 @@ window.TS = window.TS || {};
   Object.assign(window.TS.entities, W);
   window.TS.workGroups = [
     { label: '原作小說與相關書籍', ids: ['ln-main', 'web-novel', 'setting-books', 'kyuka-novel', 'tensura-x', 'kids-novel', 'ehon'] },
-    { label: '漫畫與外傳漫畫', ids: ['manga-main', 'nikki', 'trinity', 'arukikata', 'tenchura', 'shachiku', 'shima', 'clayman', 'gourmet', 'kyuka-comic'] },
+    { label: '漫畫與外傳漫畫', ids: ['manga-main', 'nikki', 'trinity', 'arukikata', 'tenchura', 'shachiku', 'shima', 'clayman-revenge', 'gourmet', 'kyuka-comic'] },
     { label: '動畫・劇場版', ids: ['anime-tv', 'movie1', 'movie2', 'oad', 'coleus'] },
     { label: '遊戲（含手遊原創劇情）', ids: ['maoryu', 'mr-shinshiya', 'mr-ijisu', 'tempest-stories', 'lord-of-tempest'] },
   ];

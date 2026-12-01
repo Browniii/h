@@ -36,29 +36,72 @@
   function ent(id) { return TS.entities[id]; }
   function imgRec(id) { return TS.images[id]; }
   function firstImg(e) { return e && e.imgs && e.imgs.length ? imgRec(e.imgs[0]) : null; }
-  function isSpoiler(vol) { return vol && vol > state.spoiler; }
+  function isSpoiler() { return false; }   // 使用者要求：不做任何劇透遮蔽
 
   // 官方圖片：hotlink + 失敗時顯示文字替代（絕不使用 AI 生成圖）
   function imgTag(rec, cls = '', alt = '') {
     if (!rec) return '';
-    return `<img class="${cls}" src="${esc(rec.src)}" alt="${esc(alt || rec.caption || '')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;img-fallback&quot;>官方圖片暫時無法載入<br>請點下方來源連結查看</div>'">`;
+    return `<img class="${cls}" src="${esc(rec.src)}" alt="${esc(alt || rec.caption || '')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;img-fallback&quot;>圖片暫時無法載入<br>請點下方來源連結查看</div>'">`;
   }
   function creditTag(rec) {
     if (!rec) return '';
-    return `<span class="credit">${esc(rec.credit || '')}${rec.source ? ` ・<a href="${esc(rec.source)}" target="_blank" rel="noopener">官方來源</a>` : ''}</span>`;
+    return `<span class="credit">${esc(rec.credit || '')}${rec.source ? ` ・<a href="${esc(rec.source)}" target="_blank" rel="noopener">${rec.unofficial ? '來源：Tensura Wiki（非官方）' : '官方來源'}</a>` : ''}</span>`;
   }
 
-  // 內文標記語法：{{entityId}} / {{entityId|顯示文字}} / **粗體**
-  function rich(text) {
+  // 小圓圈頭像（每個資訊框連結前都會顯示）
+  function avatarRec(e) { return e && e.avatar ? imgRec(e.avatar) : firstImg(e); }
+  function avatar(e, cls = 'ib-av') {
+    const r = avatarRec(e);
+    if (r) return `<span class="${cls}" aria-hidden="true"><img src="${esc(r.thumb || r.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.parentNode.textContent='${esc((e.name || '?')[0])}'"></span>`;
+    return `<span class="${cls} noimg" aria-hidden="true">${esc((e.name || '?')[0])}</span>`;
+  }
+  function ibBtn(id, text) {
+    const e = ent(id);
+    return `<button type="button" class="ib t-${e.type}-ib" data-ib="${id}" aria-haspopup="dialog">${avatar(e)}${text}</button>`;
+  }
+  // 自動連結：正文中出現資訊框的「完整名稱／別名」就自動變成連結
+  const AUTO_BLOCK = new Set(['勇者', '皇帝', '帝國', '前世', '始祖', '神祖', '七天', '藥草', '洞窟', '村長', '天帝', '覺醒', '技能', '分類', '地下組織', '本篇', '漫畫', '小說', '動畫', '手遊', '前宿主', '劇透', '設定']);
+  let AUTO = null;
+  function autoIndex() {
+    if (AUTO) return AUTO;
+    const map = new Map(), prio = new Map();
+    const put = (tok, id, p) => {
+      tok = (tok || '').trim();
+      if (tok.length < 2 || /^[\x00-\x7f]+$/.test(tok) || AUTO_BLOCK.has(tok)) return;
+      if (!map.has(tok) || p > prio.get(tok)) { map.set(tok, id); prio.set(tok, p); }
+    };
+    const split = n => (n || '').replace(/[（(]/g, '|').replace(/[）)]/g, '').split('|');
+    for (const [id, e] of Object.entries(TS.entities)) {
+      if (e.type === 'work') { put(e.name, id, 1); continue; }
+      split(e.name).forEach((t, i) => put(t, id, i ? 2 : 3));
+      (e.aliases || []).forEach(a => put(a, id, 1));
+      split(e.ja).forEach(t => { if (/[぀-ヿ]/.test(t)) put(t, id, 0); });
+    }
+    const toks = [...map.keys()].sort((a, b) => b.length - a.length).map(t => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    AUTO = { map, re: new RegExp(toks.join('|'), 'g') };
+    return AUTO;
+  }
+  function autolink(html, self) {
+    const A = autoIndex();
+    // 只處理標籤外、且不在既有連結按鈕內的文字
+    // 同一段落中，同一資訊框只自動連結第一次出現（已有的 {{}} 連結也算）
+    const seen = new Set([...html.matchAll(/data-ib="([a-z0-9\-]+)"/g)].map(m => m[1]));
+    return html.split(/(<button[\s\S]*?<\/button>|<a [\s\S]*?<\/a>|<[^>]+>)/).map((seg, i) => {
+      if (i % 2) return seg;
+      return seg.replace(A.re, m => { const id = A.map.get(esc(m)) || A.map.get(m); if (!id || id === self || seen.has(id)) return m; seen.add(id); return ibBtn(id, m); });
+    }).join('');
+  }
+  // 內文標記語法：{{entityId}} / {{entityId|顯示文字}} / **粗體**；其餘名稱自動連結
+  function rich(text, self) {
     let s = esc(text);
     s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/\{\{([a-z0-9\-]+)(?:\|([^}]+))?\}\}/g, (m, id, label) => {
       const e = ent(id);
       const text = label || (e ? e.name : id);
       if (!e) return `<span class="ib missing" title="資訊框待建立">${text}</span>`;
-      return `<button type="button" class="ib t-${e.type}-ib" data-ib="${id}" aria-haspopup="dialog">${text}</button>`;
+      return ibBtn(id, text);
     });
-    return s;
+    return autolink(s, self);
   }
   function tagChip(type) { return `<span class="tag t-${type}">${TYPE_LABEL[type] || type}</span>`; }
   function setTitle(t) { document.title = t ? `${t}｜轉スラ聖經` : '轉生史萊姆 聖經級互動總結'; }
@@ -148,12 +191,12 @@
     const imgs = (e.imgs || []).map(imgRec).filter(Boolean);
     const gallery = imgs.map(r => `<figure>${imgTag(r, r.fit === 'cover' ? 'cover' : '', e.name)}<figcaption>${esc(r.caption || '')}</figcaption></figure>`).join('');
     const dots = imgs.length > 1 ? `<div class="dots">${imgs.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : '';
-    const facts = (e.facts || []).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${rich(v)}</dd>`).join('');
+    const facts = (e.facts || []).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${rich(v, id)}</dd>`).join('');
     const rel = (e.related || []).filter(ent).map(rid => {
-      const r = ent(rid), ri = firstImg(r);
-      return `<button type="button" data-ib="${rid}">${ri ? imgTag(ri, '', r.name) : `<span class="ph">${esc(r.name[0])}</span>`}${esc(r.name)}</button>`;
+      const r = ent(rid);
+      return `<button type="button" data-ib="${rid}">${avatar(r, 'rel-av')}${esc(r.name)}</button>`;
     }).join('');
-    const desc = (e.desc || []).map(p => `<p>${rich(p)}</p>`).join('');
+    const desc = (e.desc || []).map(p => `<p>${rich(p, id)}</p>`).join('');
     const tlLinks = (TS.timeline || []).filter(t => (t.ents || []).includes(id)).slice(0, 6)
       .map(t => `<button type="button" class="chip" data-go="#/timeline?ev=${t.id}">${ico('time')}${esc(t.title)}</button>`).join('');
     const inTree = (TS.skillTree.nodes || []).some(n => n.ent === id);
@@ -167,7 +210,7 @@
         <p class="ib-sys" id="ibSys"></p>
         <h2 class="ib-title" id="sheetTitle">${esc(e.name)}</h2>
         <div class="ib-ja">${esc(e.ja || '')}${e.en ? ` ・ ${esc(e.en)}` : ''}</div>
-        ${e.summary ? `<p class="ib-sum ${spoil ? 'spoiler-mask' : ''}">${rich(e.summary)}</p>` : ''}
+        ${e.summary ? `<p class="ib-sum">${rich(e.summary, id)}</p>` : ''}
         ${credits ? `<div style="margin-top:6px">${credits}</div>` : ''}
         ${spoil ? `<div class="callout spoiler"><b class="c-title">劇透保護</b>此資訊框含第 ${e.spoilerVol} 卷以後的內容（你的劇透上限：第 ${state.spoiler} 卷）。點擊模糊文字可顯示。</div>` : ''}
         <div class="ib-section"><h4>詳細說明</h4><div class="ib-desc ${spoil ? 'spoiler-mask' : ''}" data-spoiler>${desc}</div></div>
@@ -275,7 +318,7 @@
   function openSearch() {
     INDEX = INDEX || buildIndex();
     sp.hidden = false; si.value = ''; renderSearch(); setTimeout(() => si.focus(), 60);
-    const types = ['all', 'page', 'character', 'skill', 'place', 'item', 'race', 'concept', 'work'];
+    const types = ['all', 'page', 'character', 'skill', 'place', 'item', 'race', 'concept', 'organization', 'event', 'work'];
     $('#searchTags').innerHTML = types.map(t => `<button type="button" class="chip ${t === searchType ? 'on' : ''}" data-st="${t}">${t === 'all' ? '全部' : t === 'page' ? '正文' : TYPE_LABEL[t]}</button>`).join('');
   }
   function closeSearch() { sp.hidden = true; }
@@ -317,7 +360,7 @@
             <div><dt>個體名</dt><dd>讀者</dd></div>
             <div><dt>已閱讀</dt><dd>${state.read.size} / ${writtenPages} 頁</dd></div>
             <div><dt>已收藏</dt><dd>${state.favs.size} 個資訊框</dd></div>
-            <div><dt>劇透上限</dt><dd>第 ${state.spoiler} 卷</dd></div>
+            <div><dt>資訊框</dt><dd>${entCount} 個</dd></div>
           </dl>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <a class="btn gold" href="#/read/${last ? last.vol : bridge.vol}/${last ? last.page : 1}">${last ? '繼續閱讀' : `從第 ${bridge.vol} 卷開始`}</a>
@@ -336,7 +379,7 @@
       </div>
       <h2 class="h2">解析功能</h2>
       <div class="grid grid-2">
-        ${[['#/timeline', 'time', '互動時間軸', '縮放、拖曳、依卷數與角色篩選'], ['#/skills', 'tree', '技能進化樹', '捕食者 → 暴食者 → 暴食之王'], ['#/relations', 'graph', '角色關係圖', '點節點開啟資訊框'], ['#/compare', 'scale', '並排比較', '角色、技能、種族'], ['#/works', 'works', '外傳與手遊', '官方衍生作品一覽'], ['#/library', 'star', '收藏與進度', '劇透上限設定']]
+        ${[['#/timeline', 'time', '時間軸', '直式大事記，依卷數、類型與角色篩選'], ['#/skills', 'tree', '技能進化樹', '捕食者 → 暴食者 → 暴食之王'], ['#/relations', 'graph', '角色關係圖', '點節點開啟資訊框'], ['#/compare', 'scale', '並排比較', '角色、技能、種族'], ['#/works', 'works', '外傳與手遊', '官方衍生作品一覽'], ['#/library', 'star', '收藏與進度', '劇透上限設定']]
           .map(([h, i, t, d]) => `<a class="card card-pad quick" href="${h}">${ico(i)}<b>${t}</b><span class="dim" style="font-size:13px">${d}</span></a>`).join('')}
       </div>
       <h2 class="h2">已撰寫的卷</h2>
@@ -443,86 +486,56 @@
     if (a.dataset.act === 'share') share(location.href.split('?')[0], document.title);
   });
 
-  /* ---------- Timeline ---------- */
-  let tl = { scale: 1, x: 0, filterType: 'all', filterVol: 'all', filterChar: 'all' };
+  /* ---------- Timeline（直式） ---------- */
+  let tl = { density: 1, filterType: 'all', filterVol: 'all', filterChar: 'all' };
   function vTimeline(q) {
-    setTitle('互動時間軸');
+    setTitle('時間軸');
     const types = TS.eventTypes;
     const chars = [...new Set(TS.timeline.flatMap(t => t.ents || []))].filter(id => ent(id) && ent(id).type === 'character');
     return `<div class="eyebrow">世界記錄</div><h1 class="h1">全系列大事記</h1>
-      <p class="muted">雙指縮放／拖曳平移，或用右下角 ＋－。點節點看詳情、跳到頁面或資訊框。超過劇透上限（第 ${state.spoiler} 卷）的節點會被遮蔽。</p>
+      <p class="muted">由上往下依時間排列。可依類型、卷數、角色篩選；用 ＋／－ 切換顯示密度。點任何名稱或頭像即可展開資訊框。</p>
       <div class="chip-row" id="tlTypes"><button class="chip ${tl.filterType === 'all' ? 'on' : ''}" data-ft="all">全部類型</button>${Object.entries(types).map(([k, t]) => `<button class="chip ${tl.filterType === k ? 'on' : ''}" data-ft="${k}"><i style="width:9px;height:9px;border-radius:50%;background:${t.color};display:inline-block"></i>${t.label}</button>`).join('')}</div>
       <div class="cmp-pick">
         <select id="tlVol" aria-label="篩選卷數"><option value="all">全部卷數</option>${TS.volumes.map(v => `<option value="${v.n}" ${String(tl.filterVol) === String(v.n) ? 'selected' : ''}>第 ${v.n} 卷</option>`).join('')}</select>
         <select id="tlChar" aria-label="篩選角色"><option value="all">全部角色</option>${chars.map(c => `<option value="${c}" ${tl.filterChar === c ? 'selected' : ''}>${esc(ent(c).name)}</option>`).join('')}</select>
       </div>
-      <div class="tl-wrap" id="tlWrap"><div class="tl-zoom"><button aria-label="放大" data-z="1.25">＋</button><button aria-label="縮小" data-z="0.8">－</button><button aria-label="重設" data-z="0" style="font-size:13px">⟲</button></div><div class="tl-canvas" id="tlCanvas"></div></div>
-      <div class="tl-detail" id="tlDetail"></div>
-      <h2 class="h2">清單檢視</h2><ul class="tl-list" id="tlList"></ul>`;
+      <div class="vtl-zoom" role="group" aria-label="顯示密度"><button type="button" data-z="-1" aria-label="精簡">－</button><span id="tlDen"></span><button type="button" data-z="1" aria-label="詳細">＋</button></div>
+      <ol class="vtl" id="vtl"></ol>`;
   }
   function mountTimeline(q) {
-    const wrap = $('#tlWrap'), canvas = $('#tlCanvas');
-    const GAP = 170, PAD = 90;
+    const list = $('#vtl');
     const evs = TS.timeline.slice().sort((a, b) => a.order - b.order);
-    const W = PAD * 2 + (evs.length - 1) * GAP;
-    canvas.style.width = W + 'px';
-    let html = '<div class="tl-axis"></div>';
-    let lastVol = null;
-    evs.forEach((t, i) => {
-      const x = PAD + i * GAP;
-      if (t.vol !== lastVol) { html += `<div class="tl-vol" style="left:${x - GAP / 2}px">第${t.vol}卷</div>`; lastVol = t.vol; }
-      const sp = isSpoiler(t.vol);
-      const c = TS.eventTypes[t.type].color;
-      html += `<button type="button" class="tl-node ${i % 2 ? 'up' : ''}" data-ev="${t.id}" style="left:${x}px;top:${i % 2 ? 40 : 152}px;color:${c}"><span class="pin"></span><span class="lbl">${sp ? '［劇透遮蔽］' : esc(t.title)}</span></button>`;
-    });
-    canvas.innerHTML = html;
-    // 調整上方節點位置
-    $$('.tl-node.up', canvas).forEach(n => { n.style.top = (168 - n.offsetHeight) + 'px'; });
-    const apply = () => { canvas.style.transform = `translateX(${tl.x}px) scale(${tl.scale})`; };
-    const clamp = () => { const minX = Math.min(0, wrap.clientWidth - W * tl.scale); tl.x = Math.max(minX - 40, Math.min(40, tl.x)); };
-    const filter = () => {
-      $$('.tl-node', canvas).forEach(n => {
-        const t = TS.timeline.find(e => e.id === n.dataset.ev);
-        const ok = (tl.filterType === 'all' || t.type === tl.filterType) && (tl.filterVol === 'all' || String(t.vol) === String(tl.filterVol)) && (tl.filterChar === 'all' || (t.ents || []).includes(tl.filterChar));
-        n.classList.toggle('dim', !ok);
+    const DEN = ['精簡', '標準', '詳細'];
+    const ok = t => (tl.filterType === 'all' || t.type === tl.filterType) && (tl.filterVol === 'all' || String(t.vol) === String(tl.filterVol)) && (tl.filterChar === 'all' || (t.ents || []).includes(tl.filterChar));
+    const draw = () => {
+      list.className = `vtl d${tl.density}`;
+      $('#tlDen').textContent = DEN[tl.density];
+      let html = '', lastVol = null;
+      evs.filter(ok).forEach(t => {
+        if (t.vol !== lastVol) {
+          const v = TS.volumes.find(x => x.n === t.vol);
+          html += `<li class="vtl-vol"><a href="#/vol/${t.vol}">第 ${t.vol} 卷</a>${v && v.hook ? `<span>${esc(v.hook)}</span>` : ''}</li>`;
+          lastVol = t.vol;
+        }
+        const ty = TS.eventTypes[t.type] || { color: 'var(--cyan)', label: '' };
+        const es = (t.ents || []).filter(ent);
+        html += `<li class="vtl-item" id="ev-${t.id}" style="--c:${ty.color}"><span class="vtl-dot"></span><div class="vtl-card">
+          <div class="vtl-meta"><span class="tag" style="background:${ty.color}26;color:${ty.color}">${esc(ty.label)}</span>${t.when ? `<span>${esc(t.when)}</span>` : ''}</div>
+          <h3>${rich(t.title)}</h3>
+          ${es.length ? `<div class="vtl-avs">${es.map(id => `<button type="button" data-ib="${id}" title="${esc(ent(id).name)}">${avatar(ent(id), 'rel-av')}<span>${esc(ent(id).name)}</span></button>`).join('')}</div>` : ''}
+          ${t.desc ? `<p class="vtl-desc">${rich(t.desc)}</p>` : ''}
+          ${t.page ? `<a class="vtl-go" href="#/read/${t.vol}/${t.page}">${ico('page')}第 ${t.vol} 卷第 ${t.page} 頁</a>` : `<a class="vtl-go" href="#/vol/${t.vol}">${ico('book')}第 ${t.vol} 卷</a>`}
+        </div></li>`;
       });
-      $('#tlList').innerHTML = evs.filter(t => (tl.filterType === 'all' || t.type === tl.filterType) && (tl.filterVol === 'all' || String(t.vol) === String(tl.filterVol)) && (tl.filterChar === 'all' || (t.ents || []).includes(tl.filterChar)))
-        .map(t => `<li><button type="button" data-ev="${t.id}"><span class="v">第${t.vol}卷</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${TS.eventTypes[t.type].color};margin-right:6px"></i>${isSpoiler(t.vol) ? '［劇透遮蔽］' : esc(t.title)}</span></button></li>`).join('');
+      list.innerHTML = html || '<li class="empty">沒有符合條件的事件</li>';
     };
-    const focus = id => {
-      const i = evs.findIndex(e => e.id === id); if (i < 0) return;
-      const t = evs[i];
-      tl.x = wrap.clientWidth / 2 - (PAD + i * GAP) * tl.scale; clamp(); apply();
-      $$('.tl-node', canvas).forEach(n => n.classList.toggle('sel', n.dataset.ev === id));
-      const sp = isSpoiler(t.vol);
-      $('#tlDetail').innerHTML = `<div class="card card-pad"><div>${`<span class="tag" style="background:${TS.eventTypes[t.type].color}33;color:${TS.eventTypes[t.type].color}">${TS.eventTypes[t.type].label}</span>`} <span class="dim" style="font-size:13px">第 ${t.vol} 卷 ・ ${esc(t.when || '')}</span></div>
-        <h3 style="margin:8px 0">${sp ? '［劇透遮蔽］' : esc(t.title)}</h3>
-        <p class="${sp ? 'spoiler-mask' : ''}" onclick="this.classList.add('revealed')" style="margin:0 0 10px;line-height:1.8">${rich(t.desc)}</p>
-        <div class="ib-actions">${t.page ? `<a class="chip" href="#/read/${t.vol}/${t.page}">${ico('page')}前往第 ${t.vol} 卷第 ${t.page} 頁</a>` : `<a class="chip" href="#/vol/${t.vol}">${ico('book')}第 ${t.vol} 卷</a>`}${(t.ents || []).filter(ent).map(id => `<button class="chip" data-ib="${id}">${esc(ent(id).name)}</button>`).join('')}</div></div>`;
-    };
-    apply(); filter();
-    // 互動：拖曳 + 雙指縮放 + 滾輪
-    const pts = new Map(); let lastDist = 0, lastX = 0, moved = false;
-    wrap.addEventListener('pointerdown', e => { if (e.target.closest('.tl-zoom')) return; wrap.setPointerCapture(e.pointerId); pts.set(e.pointerId, e); lastX = e.clientX; moved = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; lastDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); } });
-    wrap.addEventListener('pointermove', e => {
-      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
-      if (pts.size === 1) { const dx = e.clientX - lastX; if (Math.abs(dx) > 3) moved = true; tl.x += dx; lastX = e.clientX; clamp(); apply(); }
-      else if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); const cx = (a.clientX + b.clientX) / 2 - wrap.getBoundingClientRect().left; zoomAt(d / lastDist, cx); lastDist = d; moved = true; }
-    });
-    const up = e => { pts.delete(e.pointerId); if (pts.size === 1) lastX = [...pts.values()][0].clientX; };
-    wrap.addEventListener('pointerup', e => { up(e); if (!moved) { const n = document.elementFromPoint(e.clientX, e.clientY); const node = n && n.closest('.tl-node'); if (node) focus(node.dataset.ev); } });
-    wrap.addEventListener('pointercancel', up);
-    wrap.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || Math.abs(e.deltaY) > Math.abs(e.deltaX) && e.shiftKey === false && e.ctrlKey) zoomAt(e.deltaY < 0 ? 1.1 : 0.9, e.offsetX); else { tl.x -= (e.deltaX || e.deltaY); clamp(); apply(); } }, { passive: false });
-    function zoomAt(f, cx) { const ns = Math.max(0.35, Math.min(2.2, tl.scale * f)); tl.x = cx - (cx - tl.x) * (ns / tl.scale); tl.scale = ns; clamp(); apply(); }
-    $('.tl-zoom', wrap).addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; const z = +b.dataset.z; if (!z) { tl.scale = 1; tl.x = 0; clamp(); apply(); } else zoomAt(z, wrap.clientWidth / 2); });
-    $('#tlTypes').addEventListener('click', e => { const b = e.target.closest('[data-ft]'); if (!b) return; tl.filterType = b.dataset.ft; $$('#tlTypes .chip').forEach(c => c.classList.toggle('on', c === b)); filter(); });
-    $('#tlVol').addEventListener('change', e => { tl.filterVol = e.target.value; filter(); const f = evs.find(t => String(t.vol) === e.target.value); if (f) focus(f.id); });
-    $('#tlChar').addEventListener('change', e => { tl.filterChar = e.target.value; filter(); });
-    $('#tlList').addEventListener('click', e => { const b = e.target.closest('[data-ev]'); if (b) { focus(b.dataset.ev); wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
-    if (q.ev) setTimeout(() => focus(q.ev), 60);
+    draw();
+    $('.vtl-zoom').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; tl.density = Math.max(0, Math.min(2, tl.density + +b.dataset.z)); draw(); });
+    $('#tlTypes').addEventListener('click', e => { const b = e.target.closest('[data-ft]'); if (!b) return; tl.filterType = b.dataset.ft; $$('#tlTypes .chip').forEach(c => c.classList.toggle('on', c === b)); draw(); });
+    $('#tlVol').addEventListener('change', e => { tl.filterVol = e.target.value; draw(); });
+    $('#tlChar').addEventListener('change', e => { tl.filterChar = e.target.value; draw(); });
+    if (q.ev) setTimeout(() => { const el = document.getElementById('ev-' + q.ev); if (el) { el.classList.add('sel'); el.scrollIntoView({ block: 'center' }); } }, 80);
   }
-
-  /* ---------- SVG pan/zoom（技能樹、關係圖共用） ---------- */
   function panZoom(svg, g) {
     let s = 1, x = 0, y = 0; const pts = new Map(); let last = null, dist = 0, moved = false;
     const apply = () => g.setAttribute('transform', `translate(${x},${y}) scale(${s})`);
@@ -544,7 +557,7 @@
   function vSkills() {
     setTitle('技能進化樹');
     return `<div class="eyebrow">技能解析</div><h1 class="h1">技能／種族進化樹</h1>
-      <p class="muted">拖曳平移、雙指縮放，點節點開資訊框。半透明＝超過劇透上限（第 ${state.spoiler} 卷）。卷數為該能力在本篇中確立的卷。</p>
+      <p class="muted">拖曳平移、雙指縮放，點節點開資訊框。卷數為該能力在本篇中確立的卷。</p>
       <div class="chip-row" id="treeTabs">${TS.skillTree.groups.map((g, i) => `<button class="chip ${i ? '' : 'on'}" data-g="${g.id}">${esc(g.label)}</button>`).join('')}</div>
       <div class="graph-wrap"><svg id="treeSvg" role="img" aria-label="技能進化樹"><g id="treeG"></g></svg></div>
       <p class="graph-hint">手機上可左右拖曳查看完整樹狀圖；下方另有清單檢視。</p><div class="legend">${Object.entries(TS.skillTree.tiers).map(([k, t]) => `<span><i style="background:${t.color}"></i>${t.label}</span>`).join('')}</div>
@@ -660,18 +673,15 @@
     return `<div class="eyebrow">個體記錄</div><h1 class="h1">收藏・進度・設定</h1>
       <h2 class="h2">設定</h2>
       <div class="card">
-        <div class="setting-row"><span><b>劇透上限</b><br><span class="dim" style="font-size:13px">超過此卷的內容會被模糊/鎖定</span></span>
-          <select id="spoilerSel">${TS.volumes.map(v => `<option value="${v.n}" ${state.spoiler === v.n ? 'selected' : ''}>讀到第 ${v.n} 卷</option>`).join('')}</select></div>
         <div class="setting-row"><span><b>深色／淺色</b></span><button class="btn" onclick="document.getElementById('btnTheme').click()">切換</button></div>
         <div class="setting-row"><span><b>重設閱讀紀錄</b></span><button class="btn" id="resetRead">清除</button></div>
       </div>
       <h2 class="h2">閱讀進度</h2>
       <div class="card page-list">${allPages.map(p => `<a href="#/read/${p.vol}/${p.page}" class="${state.read.has(p.id) ? 'read' : ''}"><span class="num">${state.read.has(p.id) ? '✓' : p.page}</span><span class="title"><b>第${p.vol}卷｜${esc(p.title)}</b><small>${esc(p.sub)}</small></span></a>`).join('')}</div>
       <h2 class="h2">收藏的資訊框（${favs.length}）</h2>
-      ${favs.length ? `<div class="rel-list">${favs.map(id => { const e = ent(id), im = firstImg(e); return `<button type="button" data-ib="${id}">${im ? imgTag(im, '', e.name) : `<span class="ph">${esc(e.name[0])}</span>`}${esc(e.name)}</button>`; }).join('')}</div>` : '<div class="card empty">在資訊框右上角點 ☆ 即可收藏</div>'}`;
+      ${favs.length ? `<div class="rel-list">${favs.map(id => { const e = ent(id); return `<button type="button" data-ib="${id}">${avatar(e, 'rel-av')}${esc(e.name)}</button>`; }).join('')}</div>` : '<div class="card empty">在資訊框右上角點 ☆ 即可收藏</div>'}`;
   }
   function mountLibrary() {
-    $('#spoilerSel').addEventListener('change', e => { state.spoiler = +e.target.value; Store.set('spoiler', state.spoiler); toast(`劇透上限已設定為第 ${state.spoiler} 卷`); });
     $('#resetRead').addEventListener('click', () => { if (confirm('確定清除所有已讀紀錄？')) { state.read.clear(); saveRead(); route(); } });
   }
 

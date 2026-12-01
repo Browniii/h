@@ -72,7 +72,8 @@ data/static.js        ← 本頁等靜態內容</div>
 <li><strong>交叉比對</strong>：小說本文 ↔ 公式設定資料集（8.5／13.5）↔ 官方用語集 ↔ 社群共識。</li>
 <li><strong>標註可信度</strong>：<span class="badge-src main">主線較接近</span><span class="badge-src other">其他版本</span><span class="badge-src community">社群主流說法</span>。</li>
 <li><strong>每頁 ≥1000 字</strong>，寫完後掃描所有可能令讀者疑惑的名詞並建立資訊框（≥200 字、至少 1 張官方圖）。</li>
-<li><strong>圖片</strong>：只用官方圖（動畫劇照、角色立繪、書影），不使用 AI 生成或來源不明的圖；每張圖附版權與來源連結。</li>
+<li><strong>圖片</strong>：優先使用官方圖（動畫劇照、角色立繪、書影）；動畫尚未登場的角色與概念，使用 Tensura Wiki 該條目本身所用的小說插圖・漫畫・動畫截圖（標示「非官方」），並逐一比對縮圖確認對應正確。絕不使用 AI 生成圖。每張圖附版權與來源連結。</li>
+<li><strong>自動連結</strong>：正文中只要出現資訊框的完整名稱或別名，就自動變成可點擊的連結，前面附上小圓圈頭像（同一段落只連結第一次出現）。</li>
 <li>更新時間軸、技能樹、關係圖節點，並設定 <code>spoilerVol</code>。</li></ol>
 
 <h2>5. iOS 優化重點</h2>
@@ -128,7 +129,7 @@ data/static.js        ← 本頁等靜態內容</div>
 <li><a href="https://ten-sura-m.bn-ent.net/" target="_blank" rel="noopener">萬代南夢宮《魔王與龍的建國譚》官方網站</a>、<a href="https://ten-sura-t.bn-ent.net/" target="_blank" rel="noopener">《Tempest Stories》官方網站</a>：遊戲資訊與原創角色。</li>
 </ul>
 <h2>圖片政策</h2>
-<p>本站所有圖片均直接引用（hotlink）上述官方網站的原始檔案，並逐一以 HTTP 請求驗證可載入；每張圖片下方標示版權與來源頁面連結。<strong>本站不使用任何 AI 生成圖片或來源不明的同人圖。</strong>若官方日後更換檔案路徑，圖片位置會顯示「官方圖片暫時無法載入」與來源連結。</p>
+<p>本站圖片均直接引用（hotlink）原始檔案、不轉存：官方圖片來自上述官方網站；標示「非官方」的圖片來自 Tensura Wiki（static.wikia.nocookie.net），版權屬原權利人。每張圖片下方標示版權與來源頁面連結。<strong>本站不使用任何 AI 生成圖片或來源不明的同人圖。</strong>若官方日後更換檔案路徑，圖片位置會顯示「官方圖片暫時無法載入」與來源連結。</p>
 <h2>版權聲明</h2>
 <p>《転生したらスライムだった件》© 伏瀬・みっつばー・マイクロマガジン社；動畫相關 © 川上泰樹・伏瀬・講談社／転スラ製作委員会；遊戲相關 © Bandai Namco Entertainment Inc.。本站為非營利的讀者整理與導讀，文字摘要為原創撰寫，引用官方文字時皆註明出處。請支持正版。</p>`
   },
