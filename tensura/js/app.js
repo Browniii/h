@@ -534,7 +534,7 @@
     $('#tlTypes').addEventListener('click', e => { const b = e.target.closest('[data-ft]'); if (!b) return; tl.filterType = b.dataset.ft; $$('#tlTypes .chip').forEach(c => c.classList.toggle('on', c === b)); draw(); });
     $('#tlVol').addEventListener('change', e => { tl.filterVol = e.target.value; draw(); });
     $('#tlChar').addEventListener('change', e => { tl.filterChar = e.target.value; draw(); });
-    if (q.ev) setTimeout(() => { const el = document.getElementById('ev-' + q.ev); if (el) { el.classList.add('sel'); el.scrollIntoView({ block: 'center' }); } }, 80);
+    if (q.ev) setTimeout(() => { const el = document.getElementById('ev-' + q.ev); if (el) { el.classList.add('sel'); el.scrollIntoView({ block: 'center' }); } }, 350);
   }
   function panZoom(svg, g) {
     let s = 1, x = 0, y = 0; const pts = new Map(); let last = null, dist = 0, moved = false;
